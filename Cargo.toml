@@ -46,7 +46,7 @@ env_logger = "0.11.11"
 flume = "0.12.0"
 image = "0.25.10"
 indicatif = { version = "0.18.6", features = ["improved_unicode", "rayon", "unicode-segmentation"] }
-jpegxl-rs = "0.16.0"
+jpegxl-rs = { version = "0.16.0", features = ["vendored"] }
 jxl-image-rs-integration = "0.7.4"
 libc = "0.2.190"
 log = { version = "0.4.34", features = ["release_max_level_info"] }
