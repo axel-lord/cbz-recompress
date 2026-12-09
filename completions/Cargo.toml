@@ -1,0 +1,15 @@
+[package]
+name = "completions"
+version = "0.1.0"
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+clap_complete = { workspace = true }
+color-eyre = { workspace = true }
+clap = { workspace = true, features = ["derive"] }
+cbz-recompress = { workspace = true }
+
+[lints]
+workspace = true

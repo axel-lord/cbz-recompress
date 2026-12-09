@@ -1,0 +1,28 @@
+[package]
+name = "cbz-recompress"
+version = "0.1.0"
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+clap = { workspace = true, features = ["derive"] }
+color-eyre = { workspace = true }
+env_logger = { workspace = true }
+image = { workspace = true }
+indicatif = { workspace = true, features = ["improved_unicode", "rayon", "unicode-segmentation"] }
+jpegxl-rs = { workspace = true, features = ["vendored"] }
+jxl-image-rs-integration = { workspace = true }
+libc = { workspace = true }
+log = { workspace = true, features = ["release_max_level_info"] }
+mimalloc = { workspace = true }
+rayon = { workspace = true }
+regex = { workspace = true }
+rustix = { workspace = true, features = ["fs"] }
+tap = { workspace = true }
+thiserror = { workspace = true }
+walkdir = { workspace = true }
+zip = { workspace = true }
+
+[lints]
+workspace = true
