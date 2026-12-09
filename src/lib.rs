@@ -61,6 +61,16 @@ pub struct Cli {
     /// Max height of archive images.
     #[arg(long, short = 'H', default_value_t = 1920)]
     max_height: u32,
+    /// Do not use smart height.
+    ///
+    /// Smart height means long-strip like images are only constrained
+    /// by the width. Long-strip like is defined by having a ratio of height to
+    /// width greater than 5/9.
+    #[arg(long)]
+    no_smart_height: bool,
+    /// Maximum width of long-strip like images found by smart height.
+    #[arg(long, default_value_t = 1080)]
+    long_strip_max_width: u32,
     /// Print names all archives to stdout before any recompression.
     #[arg(long, short)]
     verbose: bool,
@@ -97,7 +107,10 @@ impl Cli {
             print0,
             threads,
             max_pages,
+            no_smart_height,
+            long_strip_max_width,
         } = self;
+        let smart_height = !no_smart_height;
 
         let max_pages = if max_pages == 0 {
             usize::MAX
@@ -244,6 +257,8 @@ impl Cli {
                     runner,
                     total,
                     max_pages,
+                    smart_height,
+                    long_strip_max_width,
                 };
                 let result = opts.recompress();
                 total.inc(1);
@@ -339,6 +354,10 @@ struct RecompOpts<'a> {
     runner: &'a dyn ParallelRunner,
     /// Maximum pages to recompress.
     max_pages: usize,
+    /// Use smart height.
+    smart_height: bool,
+    /// Max width of long-strip images.
+    long_strip_max_width: u32,
 }
 
 impl RecompOpts<'_> {
@@ -354,6 +373,8 @@ impl RecompOpts<'_> {
             runner,
             total,
             max_pages,
+            smart_height,
+            long_strip_max_width,
         } = self;
         let mut encoder = ::jpegxl_rs::encoder_builder()
             .parallel_runner(runner)
@@ -525,7 +546,11 @@ impl RecompOpts<'_> {
                     eyre!("could not decode {name:?} in {:?}", archive.display()).error(err)
                 })?;
 
-            if image.width() > max_width || image.height() > max_height {
+            if smart_height && image.height() as f64 / image.width() as f64 > 1.8 {
+                if image.width() > long_strip_max_width {
+                    image = image.resize(long_strip_max_width, u32::MAX, FilterType::Lanczos3);
+                }
+            } else if image.width() > max_width || image.height() > max_height {
                 image = image.resize(max_width, max_height, FilterType::Lanczos3);
             }
 
