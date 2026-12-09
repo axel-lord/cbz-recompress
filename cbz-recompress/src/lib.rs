@@ -21,7 +21,7 @@ use ::tap::{Conv, Pipe, TryConv};
 use ::zip::{CompressionMethod, ZipArchive, ZipWriter, write::FileOptions};
 
 /// Progress bar template.
-const TEMPLATE: &str = "[{elapsed_precise}] {bar:60} {pos:>4}/{len:4} {msg}";
+const TEMPLATE: &str = "[{elapsed_precise}] [{bar:60}] {pos:>4}/{len:4} {msg}";
 
 /// Pattern for images.
 static IMAGE_PATTERN: LazyLock<Regex> = LazyLock::new(|| {
@@ -232,7 +232,7 @@ impl Cli {
                     .note(format!("Template {TEMPLATE:?}"))
                     .error(err)
             })?
-            .progress_chars("##-");
+            .progress_chars("## ");
 
         let total = &multi_progress.add(
             ProgressBar::new(archive.len().try_conv::<u64>()?)
