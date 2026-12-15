@@ -3,11 +3,12 @@
 
 use ::core::num::NonZero;
 use ::std::{
+    borrow::Cow,
     fs::File,
     io::{BufReader, Cursor, Read, Write},
     os::unix::ffi::OsStrExt,
     path::{Path, PathBuf},
-    sync::{LazyLock, Mutex},
+    sync::{Mutex},
 };
 
 use ::color_eyre::{Section, eyre::eyre};
@@ -15,7 +16,6 @@ use ::image::{ImageReader, imageops::FilterType};
 use ::indicatif::{MultiProgress, ProgressBar, ProgressStyle};
 use ::jpegxl_rs::{ResizableRunner, parallel::ParallelRunner};
 use ::rayon::iter::{IntoParallelIterator, ParallelIterator};
-use ::regex::{Regex, RegexBuilder};
 use ::rustix::fs::{AtFlags, Mode, OFlags};
 use ::tap::{Conv, Pipe, TryConv};
 use ::zip::{CompressionMethod, ZipArchive, ZipWriter, write::FileOptions};
@@ -23,13 +23,16 @@ use ::zip::{CompressionMethod, ZipArchive, ZipWriter, write::FileOptions};
 /// Progress bar template.
 const TEMPLATE: &str = "[{elapsed_precise}] [{bar:60}] {pos:>4}/{len:4} {msg}";
 
-/// Pattern for images.
-static IMAGE_PATTERN: LazyLock<Regex> = LazyLock::new(|| {
-    RegexBuilder::new(r"^(.*?)\.(?:png|jpe?g|jxl)")
-        .case_insensitive(true)
-        .build()
-        .expect("regex should compile")
-});
+/// Given the name of the file in the input archive, get a name for the output
+/// Archive.
+fn name_in_output(name: &str) -> Option<Cow<'_, str>> {
+    let (name, ext) = name.rsplit_once('.')?;
+    if ext.eq_ignore_ascii_case("jxl") {
+        return Some(Cow::Borrowed(name));
+    }
+    _ = ::image::ImageFormat::from_extension(ext)?;
+    Some(Cow::Owned(format!("{name}.jxl")))
+}
 
 /// Default amount of threads available.
 fn default_thread_count() -> NonZero<usize> {
@@ -479,7 +482,7 @@ impl RecompOpts<'_> {
                 continue;
             }
 
-            let Some(captures) = IMAGE_PATTERN.captures(&name) else {
+            let Some(jxl_name) = name_in_output(&name) else {
                 outfile.start_file(name.clone(), options).map_err(|err| {
                     eyre!(
                         "Could not start file {name:?} in output archive of input archive {:?}",
@@ -498,16 +501,6 @@ impl RecompOpts<'_> {
                 continue;
             };
 
-            let jxl_name = format!(
-                "{}.jxl",
-                captures
-                    .get(1)
-                    .ok_or_else(|| eyre!(
-                        "could not get group 1 of regex captures for {name:?} in {:?}",
-                        archive.display()
-                    ))?
-                    .as_str()
-            );
             outfile
                 .start_file(
                     &jxl_name,

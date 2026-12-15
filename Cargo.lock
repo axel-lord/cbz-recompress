@@ -322,7 +322,6 @@ dependencies = [
  "log",
  "mimalloc",
  "rayon",
- "regex",
  "rustix",
  "tap",
  "thiserror",

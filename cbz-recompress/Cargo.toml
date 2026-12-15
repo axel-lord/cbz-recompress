@@ -17,7 +17,6 @@ libc = { workspace = true }
 log = { workspace = true, features = ["release_max_level_info"] }
 mimalloc = { workspace = true }
 rayon = { workspace = true }
-regex = { workspace = true }
 rustix = { workspace = true, features = ["fs"] }
 tap = { workspace = true }
 thiserror = { workspace = true }
